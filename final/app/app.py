@@ -7,9 +7,9 @@ the frozen ensemble's risk index for collection t+2 being a high week, and the a
 week. It uses the model frozen by scripts/freeze_model.py and evaluated in the paper; it never refits, and
 every feature of a row depends only on data up to collection t. The index shown is the ensemble probability
 x 100, floored, so that an index at or above the cut-off is exactly an alert; it is not a calibrated
-probability, so the app shows the validation track record of the same index range next to it. Colours and
-type follow the KRDS tokens; the layout borrows the look of Korean public portals, without any government
-identity (no emblem, logo or official-site banner).
+probability, so the app shows the validation track record of the same index range next to it. Colours,
+gradients and box shapes follow the look of the Seoul city portal, without any government identity (no
+emblem, logo, slogan or official-site banner).
 """
 import json
 import math
@@ -33,15 +33,19 @@ DAY = pd.Timedelta(days=1)
 WEEKDAY = "월화수목금토일"
 REPO = "https://github.com/hiksh/seoul-mosquito-alert"
 
-# KRDS light-mode colour tokens (KRDS-uiux/krds-uiux, resources/css/token/krds_tokens.css)
-C = {"primary": "#256ef4", "primary60": "#0b50d0", "primary70": "#083891", "primary80": "#052561",
-     "primary5": "#ecf2fe", "primary10": "#d8e5fd", "primary20": "#b1cefb",
-     "g0": "#ffffff", "g5": "#f4f5f6", "g10": "#e6e8ea", "g20": "#cdd1d5", "g50": "#6d7882",
-     "g70": "#464c53", "g90": "#1e2124",
-     "danger5": "#fdefec", "danger10": "#fcdfd9", "danger50": "#de3412", "danger60": "#bd2c0f", "danger70": "#8a240f",
-     "warn5": "#fff3db", "warn10": "#ffe0a3", "warn60": "#8a5c00",
-     "ok5": "#eaf6ec", "ok10": "#d8eedd", "ok60": "#267337", "info5": "#e7f4fe", "info60": "#096ab3",
-     "lav": "#f1edfb"}
+# Colours sampled from the Seoul city portal (www.seoul.go.kr): accent red-orange, the orange tab gradient,
+# the mint search band, cream and lavender section bands, teal keyword links, the dark related-sites bar.
+C = {"primary": "#058e90", "primary60": "#04787a", "primary70": "#035f61", "primary5": "#e6f5f5", "primary10": "#c9ebeb",
+     "accent": "#ff5034", "orange": "#ff970d", "orange_soft": "#ffe9c4",
+     "tab_grad": "linear-gradient(135deg, #ffcf49 0%, #ffad3b 35%, #ff6b20 100%)",
+     "line_grad": "linear-gradient(#fff, #fff) padding-box, linear-gradient(90deg, #ffcc60 0%, #ffa17b 100%) border-box",
+     "mint_grad": "linear-gradient(90deg, #dcf0f2 0%, #ecf3f5 25%, #ecf3f5 30%, #d9eff2 100%)",
+     "cream": "#fff5e3", "cream2": "#f9eadd", "lav": "#f3f1fd", "dark": "#363743",
+     "g0": "#ffffff", "g5": "#fafafa", "g10": "#eeeeee", "g15": "#e1e3e8", "g20": "#dddddd", "g50": "#767676",
+     "g70": "#555555", "g80": "#444444", "g90": "#222222",
+     "danger5": "#fff0ec", "danger10": "#ffd9cf", "danger50": "#ff5034", "danger60": "#e03a1e", "danger70": "#b42a12",
+     "warn5": "#fff6e0", "warn10": "#ffe0a3", "warn60": "#8a5c00",
+     "ok5": "#e6f5f5", "ok10": "#c9ebeb", "ok60": "#047a7c", "link": "#0065ee"}
 
 
 def icon(name, size=24, color="currentColor"):
@@ -132,156 +136,155 @@ def gauge(p, cut, alert):
 
 
 CSS = f"""
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-gov-dynamic-subset.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 html, body, .stApp, .stApp * {{
-  font-family: "Pretendard GOV Variable", "Pretendard GOV", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  font-family: "Pretendard Variable", Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
   word-break: keep-all !important; overflow-wrap: break-word !important;
 }}
 [data-testid="stIconMaterial"], .material-symbols-rounded {{ font-family: "Material Symbols Rounded" !important; }}
-.stApp {{ background: {C['g0']}; color: {C['g90']}; }}
-.block-container {{ max-width: 1240px; padding: 0 24px 0; }}
+.stApp {{ background: #fff; color: {C['g90']}; overflow-x: hidden; }}
+.block-container {{ max-width: 1280px; padding: 0 16px 0; }}
 [data-testid="stHeader"], [data-testid="stToolbar"], [data-testid="stDecoration"], .stDeployButton,
 [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {{ display: none !important; }}
 .stApp p, .stApp li {{ font-size: 17px; line-height: 1.6; }}
+/* full-width bands behind centred content */
+.band, [class*="st-key-hero"] {{ position: relative; isolation: isolate; }}
+.band::before, [class*="st-key-hero"]::before {{ content: ""; position: absolute; z-index: -1; top: 0; bottom: -1rem;
+  left: calc(50% - 50vw); right: calc(50% - 50vw); }}
+.band.cream::before {{ background: linear-gradient(180deg, {C['cream']} 0%, {C['cream']} 60%, {C['cream2']} 100%); }}
+.band.lav::before {{ background: {C['lav']}; }}
+.band {{ padding: 44px 0 36px; }}
 /* ---------- header ---------- */
-.gnb {{ display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 4px;
-  border-bottom: 1px solid {C['g10']}; flex-wrap: wrap; }}
+.gnb {{ display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 26px 0; flex-wrap: wrap; }}
 .brand, .brand * {{ text-decoration: none !important; }}
 .brand {{ display: flex; align-items: center; gap: 12px; }}
-.brand .mark {{ width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; color: #fff;
-  background: linear-gradient(135deg, {C['primary']} 0%, {C['primary70']} 100%); box-shadow: 0 6px 14px rgba(37,110,244,.25); }}
-.brand .name {{ font-size: 24px !important; font-weight: 800; color: {C['g90']}; margin: 0 !important; line-height: 1.2 !important; }}
-.brand .sub {{ font-size: 14px !important; color: {C['g70']}; margin: 2px 0 0 !important; line-height: 1.3 !important; }}
-.gnb-right {{ display: flex; gap: 8px; flex-wrap: wrap; }}
-.pill {{ display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; border-radius: 10px;
-  padding: 10px 16px; background: {C['g5']}; color: {C['g90']} !important; text-decoration: none !important; }}
-.pill.blue {{ background: {C['primary5']}; color: {C['primary60']} !important; }}
-.pill:hover {{ filter: brightness(.97); }}
-/* ---------- hero ---------- */
-[class*="st-key-hero"] {{ background: linear-gradient(120deg, {C['primary5']} 0%, #eef3ff 45%, {C['lav']} 100%) !important;
-  border-radius: 24px !important; padding: 36px 40px 28px !important; margin: 24px 0 8px; position: relative; overflow: hidden; }}
-[class*="st-key-hero"]::after {{ content: ""; position: absolute; right: -60px; top: -80px; width: 320px; height: 320px;
-  border-radius: 50%; background: radial-gradient(circle, rgba(37,110,244,.14), rgba(37,110,244,0) 70%); }}
-.hero-kicker {{ font-size: 16px !important; font-weight: 700; color: {C['primary60']}; margin: 0 0 6px !important; }}
-.hero-title {{ font-size: 38px !important; font-weight: 800; line-height: 1.3 !important; margin: 0 0 8px !important; color: {C['g90']}; letter-spacing: -0.5px; }}
-.hero-title em {{ font-style: normal; color: {C['primary60']}; }}
+.brand .mark {{ width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+  background: {C['tab_grad']}; }}
+.brand .name {{ font-size: 26px !important; font-weight: 700; color: {C['g90']}; margin: 0 !important; line-height: 1.2 !important; letter-spacing: -0.5px; }}
+.brand .sub {{ font-size: 14px !important; color: {C['g70']}; margin: 3px 0 0 !important; line-height: 1.3 !important; }}
+.gnb-right {{ display: flex; gap: 10px; flex-wrap: wrap; }}
+.pill {{ display: inline-flex; align-items: center; gap: 6px; font-size: 18px; font-weight: 600; border-radius: 10px;
+  padding: 10px 18px; background: #eef4f6; color: {C['g90']} !important; text-decoration: none !important; }}
+.pill:hover {{ background: #e2edf0; }}
+/* ---------- search band (hero) ---------- */
+[class*="st-key-hero"] {{ padding: 40px 0 30px !important; border-top: 1px solid {C['g20']}; }}
+[class*="st-key-hero"]::before {{ background: {C['mint_grad']}; bottom: 0; }}
+.hero-kicker {{ font-size: 17px !important; font-weight: 600; color: {C['primary']}; margin: 0 0 4px !important; }}
+.hero-title {{ font-size: 36px !important; font-weight: 700; line-height: 1.3 !important; margin: 0 0 6px !important; color: #000; letter-spacing: -0.8px; }}
+.hero-title em {{ font-style: normal; color: {C['accent']}; }}
 .hero-sub {{ font-size: 17px !important; color: {C['g70']}; margin: 0 0 20px !important; }}
-[class*="st-key-query"] {{ background: {C['g0']} !important; border-radius: 18px !important; padding: 16px 20px 4px !important;
-  box-shadow: 0 8px 24px rgba(5,37,97,.08); border: 1px solid {C['primary10']} !important; position: relative; z-index: 1; }}
-[class*="st-key-query"] label p {{ font-size: 15px !important; font-weight: 700; color: {C['g70']} !important; }}
-[data-baseweb="select"] > div {{ border: 1px solid {C['g50']} !important; border-radius: 10px !important; min-height: 48px; }}
-.tags {{ display: flex; gap: 10px 18px; flex-wrap: wrap; margin: 16px 2px 0; position: relative; z-index: 1; }}
-.tags a {{ font-size: 16px; font-weight: 600; color: {C['primary70']} !important; text-decoration: underline; text-underline-offset: 4px; }}
-.tags span {{ font-size: 15px; color: {C['g70']}; }}
-/* ---------- tabs as pill row (Streamlit 1.67: react-aria tabs) ---------- */
-[role="tablist"] {{ gap: 6px !important; background: {C['g5']}; border-radius: 999px; padding: 6px !important; border: none !important;
-  width: fit-content; max-width: 100%; margin: 20px 0 8px; box-shadow: none !important; overflow-x: auto; }}
-[data-testid="stTab"] {{ min-height: 48px; padding: 0 28px !important; border-radius: 999px; background: transparent;
+[class*="st-key-query"] {{ background: {C['line_grad']} !important; border: 3px solid transparent !important; border-radius: 16px !important;
+  padding: 14px 22px 6px !important; }}
+[class*="st-key-query"] label p {{ font-size: 15px !important; font-weight: 600; color: {C['g70']} !important; }}
+[data-baseweb="select"] > div {{ border: 1px solid {C['g20']} !important; border-radius: 8px !important; min-height: 46px; background: #fff !important; }}
+.tags {{ display: flex; gap: 8px 26px; flex-wrap: wrap; justify-content: center; margin: 18px 0 0; }}
+.tags a {{ font-size: 16px; color: {C['primary']} !important; text-decoration: underline; text-underline-offset: 4px; }}
+.tags .meta {{ flex-basis: 100%; text-align: center; font-size: 14px; color: {C['g70']}; }}
+/* ---------- tabs: the portal's white pill bar with the orange gradient ---------- */
+[role="tablist"] {{ gap: 4px !important; background: #fff; border-radius: 30px; padding: 0 !important; border: 1px solid {C['g15']} !important;
+  width: 100%; margin: 26px 0 4px; box-shadow: none !important; overflow-x: auto; display: flex; }}
+[data-testid="stTab"] {{ flex: 1; justify-content: center; min-height: 54px; padding: 0 24px !important; border-radius: 30px; background: transparent;
   display: flex; align-items: center; cursor: pointer; white-space: nowrap; }}
-[data-testid="stTab"] p {{ font-size: 17px !important; font-weight: 700; color: {C['g70']}; margin: 0 !important; }}
-[data-testid="stTab"]:hover {{ background: {C['g10']}; }}
-[data-testid="stTab"][aria-selected="true"] {{ background: linear-gradient(135deg, {C['primary']} 0%, {C['primary60']} 100%) !important;
-  box-shadow: 0 6px 14px rgba(37,110,244,.25); }}
-[data-testid="stTab"][aria-selected="true"] p {{ color: #fff !important; }}
+[data-testid="stTab"] p {{ font-size: 20px !important; font-weight: 400; color: #504e45; margin: 0 !important; }}
+[data-testid="stTab"][aria-selected="true"] {{ background: {C['tab_grad']} !important; }}
+[data-testid="stTab"][aria-selected="true"] p {{ color: #fff !important; font-weight: 700; }}
 .react-aria-SelectionIndicator {{ display: none !important; }}
-/* ---------- section titles ---------- */
-.sec {{ font-size: 28px !important; font-weight: 800; margin: 28px 0 14px !important; letter-spacing: -0.3px; line-height: 1.35 !important; }}
-.sec em {{ font-style: normal; color: {C['primary60']}; }}
-.sec small {{ font-size: 16px; font-weight: 500; color: {C['g70']}; margin-left: 10px; letter-spacing: 0; }}
-/* ---------- cards ---------- */
-.card, [class*="st-key-card"] {{ background: {C['g0']} !important; border: 1px solid {C['g10']} !important;
-  border-radius: 20px !important; padding: 28px !important; margin: 0 0 16px; box-shadow: 0 4px 18px rgba(30,33,36,.06); }}
-.card-title {{ font-size: 21px !important; font-weight: 800; margin: 0 0 8px !important; line-height: 1.5 !important; }}
+/* ---------- section titles: black with a red-orange word ---------- */
+.sec {{ font-size: 32px !important; font-weight: 700; margin: 0 0 20px !important; letter-spacing: -0.8px; line-height: 1.35 !important; color: #000; }}
+.sec em {{ font-style: normal; color: {C['accent']}; }}
+.sec small {{ font-size: 16px; font-weight: 400; color: {C['g70']}; margin-left: 12px; letter-spacing: 0; }}
+.sec.plain {{ margin-top: 40px !important; }}
+/* ---------- cards: white, 10px corners, thin grey line ---------- */
+.card, [class*="st-key-card"] {{ background: #fff !important; border: 1px solid {C['g15']} !important;
+  border-radius: 10px !important; padding: 26px 28px !important; margin: 0 0 16px; box-shadow: none !important; }}
+.card-title {{ font-size: 22px !important; font-weight: 700; margin: 0 0 6px !important; line-height: 1.5 !important; }}
 .card-desc {{ font-size: 16px !important; color: {C['g70']}; margin: 0 0 16px !important; }}
 .muted {{ color: {C['g70']}; }}
 /* decision */
-.decision {{ border-radius: 24px; padding: 32px 36px; display: grid; grid-template-columns: 1.45fr 1fr; gap: 36px;
-  box-shadow: 0 10px 30px rgba(30,33,36,.08); margin-bottom: 8px; }}
-.decision.alert {{ background: linear-gradient(135deg, {C['danger5']} 0%, #fff 70%); border: 2px solid {C['danger10']}; }}
-.decision.calm {{ background: linear-gradient(135deg, {C['ok5']} 0%, #fff 70%); border: 2px solid {C['ok10']}; }}
-.status {{ display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; border-radius: 999px;
+.decision {{ background: #fff; border-radius: 10px; padding: 32px 36px; display: grid; grid-template-columns: 1.45fr 1fr; gap: 36px;
+  border: 2px solid transparent; }}
+.decision.alert {{ background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, #ffcf49 0%, #ff6b20 100%) border-box; }}
+.decision.calm {{ background: linear-gradient(#fff, #fff) padding-box, linear-gradient(135deg, #7fd3d4 0%, {C['primary']} 100%) border-box; }}
+.status {{ display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; border-radius: 6px;
   padding: 6px 14px; color: #fff; }}
-.decision.alert .status {{ background: {C['danger60']}; }}
-.decision.calm .status {{ background: {C['ok60']}; }}
-.d-date {{ font-size: 16px !important; font-weight: 700; color: {C['g70']}; margin: 14px 0 2px !important; }}
-.d-head {{ font-size: 34px !important; font-weight: 800; line-height: 1.3 !important; margin: 0 0 18px !important; letter-spacing: -0.5px; }}
-.decision.alert .d-head {{ color: {C['danger70']}; }}
+.decision.alert .status {{ background: {C['accent']}; }}
+.decision.calm .status {{ background: {C['primary']}; }}
+.d-date {{ font-size: 16px !important; font-weight: 600; color: {C['g70']}; margin: 16px 0 2px !important; }}
+.d-head {{ font-size: 34px !important; font-weight: 700; line-height: 1.32 !important; margin: 0 0 20px !important; letter-spacing: -0.3px; }}
+.decision.alert .d-head {{ color: {C['danger60']}; }}
 .decision.calm .d-head {{ color: {C['g90']}; }}
 .d-lines p {{ display: grid; grid-template-columns: 96px 1fr; gap: 8px; margin: 0 0 8px !important; font-size: 17px !important; }}
-.d-lines b {{ color: {C['g70']}; }}
-.strip {{ display: flex; gap: 10px; align-items: flex-start; border-radius: 12px; padding: 12px 14px; margin-top: 12px;
+.d-lines b {{ color: {C['g70']}; font-weight: 600; }}
+.strip {{ display: flex; gap: 10px; align-items: flex-start; border-radius: 8px; padding: 12px 14px; margin-top: 14px;
   font-size: 16px !important; line-height: 1.6; }}
 .strip svg {{ flex: 0 0 20px; margin-top: 3px; }}
 .strip.warn {{ background: {C['warn5']}; color: {C['warn60']}; border: 1px solid {C['warn10']}; }}
-.strip.note {{ background: {C['g0']}; color: {C['g70']}; border: 1px solid {C['g20']}; }}
 .strip span {{ color: {C['g90']}; }}
 .strip.warn b {{ color: {C['warn60']}; }}
-.gauge-box {{ background: {C['g0']}; border-radius: 20px; padding: 20px 20px 18px; text-align: center; border: 1px solid {C['g10']}; }}
-.gauge-cap {{ font-size: 15px !important; font-weight: 700; color: {C['g70']}; margin: 0 0 4px !important; }}
-.p-stat {{ font-size: 19px !important; font-weight: 800; line-height: 1.45 !important; margin: 8px 0 0 !important; }}
+.gauge-box {{ background: {C['g5']}; border-radius: 10px; padding: 20px 20px 18px; text-align: center; }}
+.gauge-cap {{ font-size: 15px !important; font-weight: 600; color: {C['g70']}; margin: 0 0 4px !important; }}
+.p-stat {{ font-size: 19px !important; font-weight: 700; line-height: 1.45 !important; margin: 8px 0 0 !important; }}
 .p-sub {{ font-size: 15px !important; color: {C['g70']}; margin: 4px 0 0 !important; }}
-/* info tiles */
+/* evidence tiles: the portal's cream icon circles */
 .tiles {{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 16px; }}
-.tile {{ background: {C['g0']}; border: 1px solid {C['g10']}; border-radius: 20px; padding: 22px; box-shadow: 0 4px 18px rgba(30,33,36,.05); }}
-.tile .ic {{ width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; margin-bottom: 12px;
-  background: {C['primary5']}; color: {C['primary60']}; }}
-.tile .k {{ font-size: 16px !important; font-weight: 700; color: {C['g70']}; margin: 0 !important; }}
-.tile .v {{ font-size: 28px !important; font-weight: 800; margin: 2px 0 4px !important; line-height: 1.3 !important; }}
+.tile {{ background: #fff; border-radius: 10px; padding: 24px 22px; text-align: center; }}
+.tile .ic {{ width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; margin: 0 auto 12px;
+  background: {C['orange_soft']}; color: {C['orange']}; }}
+.tile .k {{ font-size: 17px !important; font-weight: 400; color: #3a3228; margin: 0 !important; }}
+.tile .v {{ font-size: 28px !important; font-weight: 700; margin: 2px 0 4px !important; line-height: 1.3 !important; }}
 .tile .n {{ font-size: 15px !important; color: {C['g70']}; margin: 0 !important; line-height: 1.5 !important; }}
-.compare {{ display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: {C['g5']}; border-radius: 16px;
-  padding: 16px 20px; margin-bottom: 16px; font-size: 17px; }}
+.compare {{ display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #fff; border-radius: 10px;
+  padding: 16px 22px; font-size: 17px; }}
 .compare .ic {{ color: {C['g70']}; display: inline-flex; }}
 /* tags */
-.tag {{ display: inline-flex; align-items: center; gap: 4px; font-size: 15px !important; font-weight: 700; border-radius: 6px;
-  padding: 3px 10px; border: 1px solid; line-height: 1.5; white-space: nowrap; vertical-align: middle; }}
+.tag {{ display: inline-flex; align-items: center; gap: 4px; font-size: 15px !important; font-weight: 600; border-radius: 4px;
+  padding: 2px 9px; border: 1px solid; line-height: 1.5; white-space: nowrap; vertical-align: middle; }}
 .tag.neutral {{ color: {C['g70']}; background: {C['g5']}; border-color: {C['g20']}; }}
 .tag.alert {{ color: {C['danger70']}; background: {C['danger5']}; border-color: {C['danger50']}; }}
 .tag.hit {{ color: {C['ok60']}; background: {C['ok5']}; border-color: {C['ok60']}; }}
 .tag.false {{ color: {C['warn60']}; background: {C['warn5']}; border-color: {C['warn60']}; }}
 .tag.miss {{ color: {C['danger70']}; background: {C['danger5']}; border-color: {C['danger50']}; }}
-.tag.plain {{ color: {C['g70']}; background: {C['g0']}; border-color: {C['g20']}; }}
+.tag.plain {{ color: {C['g70']}; background: #fff; border-color: {C['g20']}; }}
 .tag.high {{ color: {C['danger70']}; background: {C['danger5']}; border-color: {C['danger50']}; }}
-.tag.cur {{ color: #fff; background: {C['primary']}; border-color: {C['primary']}; }}
-ul.notes {{ margin: 0 0 16px; padding: 18px 22px 10px 40px; background: {C['primary5']}; border-radius: 16px; }}
-ul.notes li {{ font-size: 16px !important; color: {C['g90']}; margin-bottom: 6px; }}
-.divider {{ display: flex; align-items: center; gap: 12px; color: {C['g70']}; font-size: 15px; font-weight: 700; margin: 28px 0 12px; }}
+.tag.cur {{ color: #fff; background: {C['accent']}; border-color: {C['accent']}; }}
+.divider {{ display: flex; align-items: center; gap: 12px; color: {C['g70']}; font-size: 15px; font-weight: 600; margin: 28px 0 12px; }}
 .divider::before, .divider::after {{ content: ""; flex: 1; border-top: 1px dashed {C['g20']}; }}
-.review {{ background: {C['g5']}; border: 1px dashed {C['g50']}; border-radius: 20px; padding: 22px 26px; margin: 0 0 16px; }}
+.review {{ background: {C['g5']}; border: 1px solid {C['g15']}; border-radius: 10px; padding: 22px 26px; margin: 0 0 16px; }}
 .review .row {{ display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }}
 .summary {{ display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0 0 16px; font-size: 16px; }}
-table.t {{ width: 100%; border-collapse: separate; border-spacing: 0; font-size: 16px; }}
-table.t th {{ text-align: left; font-weight: 700; color: {C['g70']}; background: {C['g5']}; padding: 12px 14px; font-size: 15px;
+/* tables: dark top rule, as on public boards */
+table.t {{ width: 100%; border-collapse: collapse; font-size: 16px; border-top: 2px solid {C['g90']}; }}
+table.t th {{ text-align: left; font-weight: 600; color: {C['g80']}; background: {C['g5']}; padding: 13px 14px; font-size: 15px;
   white-space: nowrap; border-bottom: 1px solid {C['g20']}; }}
-table.t th:first-child {{ border-top-left-radius: 12px; }}
-table.t th:last-child {{ border-top-right-radius: 12px; }}
 table.t td {{ border-bottom: 1px solid {C['g10']}; padding: 12px 14px; vertical-align: middle; }}
 table.t td.num, table.t th.num {{ text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }}
-table.t tr.cur td {{ background: {C['primary5']}; }}
-table.perf td:first-child {{ width: 170px; }}
+table.t tr.cur td {{ background: {C['cream']}; }}
+table.perf td:first-child {{ width: 170px; border-right: 1px solid {C['g10']}; }}
 table.perf td:nth-child(2) {{ width: 250px; }}
-.callout {{ display: flex; gap: 14px; background: linear-gradient(120deg, {C['primary5']}, {C['lav']}); border-radius: 20px;
-  padding: 22px 26px; margin: 0 0 16px; }}
-.callout .ic {{ flex: 0 0 44px; height: 44px; border-radius: 50%; background: #fff; display: grid; place-items: center; color: {C['primary60']}; }}
-.callout p {{ margin: 0 !important; font-size: 17px; }}
 .lim-grid {{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }}
-.lim-item {{ display: flex; gap: 14px; background: {C['g0']}; border: 1px solid {C['g10']}; border-radius: 18px; padding: 20px; }}
-.lim-item .ic {{ flex: 0 0 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: {C['warn5']}; color: {C['warn60']}; }}
+.lim-item {{ display: flex; gap: 14px; background: #fff; border: 1px solid {C['g15']}; border-radius: 10px; padding: 20px; }}
+.lim-item .ic {{ flex: 0 0 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: {C['orange_soft']}; color: {C['orange']}; }}
 .lim-item p {{ margin: 0 !important; font-size: 16px !important; }}
-.lim-item b {{ display: block; font-size: 17px; margin-bottom: 2px; }}
-[data-testid="stExpander"] details {{ background: {C['g0']}; border: 1px solid {C['g10']} !important; border-radius: 16px !important; }}
-[data-testid="stExpander"] summary p {{ font-size: 17px !important; font-weight: 700; }}
-/* ---------- footer ---------- */
-.footer {{ background: {C['g90']}; color: {C['g20']}; border-radius: 24px; padding: 32px 36px; margin-top: 48px; }}
-.footer .fname {{ font-size: 20px !important; font-weight: 800; color: #fff; margin: 0 0 10px !important; }}
-.footer p {{ font-size: 15px !important; color: {C['g20']}; margin: 0 0 6px !important; line-height: 1.7 !important; }}
-.footer a {{ color: #fff !important; }}
+.lim-item b {{ display: block; font-size: 17px; font-weight: 700; margin-bottom: 2px; }}
+[data-testid="stExpander"] details {{ background: #fff; border: 1px solid {C['g15']} !important; border-radius: 10px !important; }}
+[data-testid="stExpander"] summary p {{ font-size: 17px !important; font-weight: 600; }}
+/* ---------- footer: dark related-sites bar, light grey base ---------- */
+.footer {{ position: relative; isolation: isolate; margin-top: 56px; }}
+.footer::before {{ content: ""; position: absolute; z-index: -1; top: 0; bottom: -40px; left: calc(50% - 50vw); right: calc(50% - 50vw);
+  background: linear-gradient(180deg, {C['dark']} 0, {C['dark']} 52px, {C['g5']} 52px); }}
+.footer .bar {{ height: 52px; display: flex; align-items: center; gap: 28px; color: #ddd; font-size: 16px; }}
+.footer .bar a {{ color: #ddd !important; text-decoration: none; }}
+.footer .base {{ padding: 26px 0 30px; }}
+.footer .fname {{ font-size: 19px !important; font-weight: 700; color: {C['g90']}; margin: 0 0 8px !important; }}
+.footer p {{ font-size: 15px !important; color: #636363; margin: 0 0 4px !important; line-height: 1.7 !important; }}
+.footer .em {{ color: {C['link']} !important; font-weight: 700; }}
 @media (max-width: 1000px) {{ .decision {{ grid-template-columns: 1fr; }} .tiles {{ grid-template-columns: repeat(2, 1fr); }}
   .lim-grid {{ grid-template-columns: 1fr; }} .hero-title {{ font-size: 30px !important; }} }}
 @media (max-width: 640px) {{ .tiles {{ grid-template-columns: 1fr; }} .decision {{ padding: 24px 20px; }}
-  .d-head {{ font-size: 28px !important; }} [class*="st-key-hero"] {{ padding: 24px 20px 20px !important; }}
-  .hero-title {{ font-size: 26px !important; }} .card, [class*="st-key-card"] {{ padding: 20px !important; }}
-  [data-testid="stTab"] {{ padding: 0 16px !important; }} .gnb-right {{ display: none; }} }}
+  .d-head {{ font-size: 28px !important; }} .hero-title {{ font-size: 26px !important; }} .sec {{ font-size: 26px !important; }}
+  .card, [class*="st-key-card"] {{ padding: 20px !important; }} [data-testid="stTab"] {{ padding: 0 14px !important; }}
+  [data-testid="stTab"] p {{ font-size: 17px !important; }} .gnb-right {{ display: none; }} }}
 </style>
 """
 
@@ -348,12 +351,12 @@ def query_bar(rows, cfg):
                 cut = cfg["ens_cost_cuts"][str(int(r)) if float(r).is_integer() else str(r)]
                 st.caption(f"이 비율의 경보 기준은 {score(cut)}점입니다. 2023~2025년 자료로만 정했고 따로 검증하지 않았습니다.")
         st.markdown(
-            '<div class="tags"><span>바로 보기</span>'
+            '<div class="tags">'
             '<a href="?season=2026&day=2026-06-29&review=1" target="_self">#경보 권고 사례 6. 29.</a>'
             '<a href="?season=2026&day=2026-05-18" target="_self">#평상 사례 5. 18.</a>'
             '<a href="?season=2026&day=2026-07-20&review=1" target="_self">#구간 종료 직후 7. 20.</a>'
             '<a href="?season=2025&day=2025-08-04&review=1" target="_self">#저밀도 시즌 2025년</a>'
-            f'<span>· 채집 자료 {d_full(rows.date.max())}까지 · 모델: 2011~2025년 자료로 학습·조정, 2026년은 최종 평가에 1회만 사용</span>'
+            f'<span class="meta">채집 자료 {d_full(rows.date.max())}까지 · 모델: 2011~2025년 자료로 학습·조정, 2026년은 최종 평가에 1회만 사용</span>'
             '</div>', unsafe_allow_html=True)
     return s, day, cut, review
 
@@ -385,27 +388,21 @@ def decision_tab(s, row, day, cut, review, cfg):
                 if abs(np.log(row.total / row.thr)) < 0.3 else "가 경보 기준에 가깝습니다")
         strips += (f'<div class="strip warn">{icon("warn", 20)}<span><b>확신 낮음(경계 구간):</b> 위험 지수 {sc}(기준 {cs}){near}. '
                    '자치구 현장 상황을 함께 확인하시기 바랍니다.</span></div>')
-    if alert and row.high:
-        strips += (f'<div class="strip note">{icon("info", 20)}<span>직전 주가 이미 고밀도입니다. 고밀도 구간이 끝나는 주는 미리 '
-                   '예측하지 못한 사례가 많습니다(2023~2026년 7회 중 0회). 이번 경보는 불필요 경보일 수 있습니다.</span></div>')
-    if t2.month >= 10:
-        strips += (f'<div class="strip warn">{icon("warn", 20)}<span><b>미검증 기간:</b> 10~11월은 2026년 최종 평가에 포함되지 '
-                   '않았습니다. 권고는 참고용으로만 활용하시기 바랍니다.</span></div>')
-    st.markdown(f'<p class="sec">이번 주 <em>방역 판단</em><small>결정일 {d_full(day)}</small></p>', unsafe_allow_html=True)
     st.markdown(
+        f'<div class="band cream"><p class="sec">이번 주 <em>방역 판단</em><small>결정일 {d_full(day)}</small></p>'
         f'<div class="decision {"alert" if alert else "calm"}"><div>'
         f'<span class="status">{status}</span><p class="d-date">대상 기간</p><p class="d-head">{headline}</p>'
         f'<div class="d-lines"><p><b>예측 대상</b><span>{d_short(t2)} 유문등 채집 수(서울시 25개 자치구 합계). '
         f'그 주 모기 밀도의 지표입니다.</span></p><p><b>조치</b><span>{action}</span></p></div>{strips}</div>'
         f'<div class="gauge-box"><p class="gauge-cap">위험 지수 (0~100, 확률 아님)</p>{gauge(p, cut, alert)}'
         f'<p class="p-stat">{stat}</p><p class="p-sub">{sub}</p>'
-        f'<p class="p-sub">노란 구간: 확신 낮음({max(cs - 10, 0)}~{min(cs + 10, 100)}점)</p></div></div>',
+        f'<p class="p-sub">노란 구간: 확신 낮음({max(cs - 10, 0)}~{min(cs + 10, 100)}점)</p></div></div></div>',
         unsafe_allow_html=True)
 
-    st.markdown(f'<p class="sec">판단 <em>근거</em><small>{d_short(day)}에 알려진 정보 · {d_short(t)} 채집까지 반영</small></p>',
-                unsafe_allow_html=True)
     first = row.gap_prev == row.gap
+    persist = "경보" if row.high else "경보 없음"
     st.markdown(
+        f'<div class="band lav"><p class="sec">판단 <em>근거</em><small>{d_short(day)}에 알려진 정보 · {d_short(t)} 채집까지 반영</small></p>'
         '<div class="tiles">'
         f'<div class="tile"><span class="ic">{icon("count", 26)}</span><p class="k">직전 채집 수 ({d_short(t)})</p>'
         f'<p class="v">{int(row.total):,}마리</p><p class="n">25개 자치구 유문등 합계</p></div>'
@@ -414,19 +411,14 @@ def decision_tab(s, row, day, cut, review, cfg):
         f'<div class="tile"><span class="ic">{icon("trend", 26)}</span><p class="k">전주 대비</p>'
         f'<p class="v">{"첫 채집" if first else change_words(row.delta)}</p><p class="n">{d_short(t - 7 * DAY)} 채집과 비교</p></div>'
         f'<div class="tile"><span class="ic">{icon("calendar", 26)}</span><p class="k">최근 3년 대비 (올해 누적)</p>'
-        f'<p class="v">{change_words(row.level)}</p><p class="n">올해 채집 수를 최근 3년 같은 주 평균과 비교</p></div></div>',
-        unsafe_allow_html=True)
-    persist = "경보" if row.high else "경보 없음"
-    st.markdown(
+        f'<p class="v">{change_words(row.level)}</p><p class="n">올해 채집 수를 최근 3년 같은 주 평균과 비교</p></div></div>'
         f'<div class="compare"><span class="ic">{icon("scale", 24)}</span><b>참고: 단순 비교 기준</b>'
         '<span class="muted">직전 채집 수가 기준값 이상이면 경보</span>'
         f'<span class="tag {"alert" if row.high else "plain"}">{persist}</span>'
-        f'<span class="muted">{int(row.total):,}마리 {"≥" if row.high else "<"} {row.thr:,.0f}마리</span></div>'
-        '<ul class="notes"><li>채집 결과는 채집 1주 뒤 집계된다고 가정했습니다. 실제로는 종 분류에 7~11일이 걸릴 수 있습니다(질병관리청).</li>'
-        '<li>모델이 단순 비교 기준보다 낫다는 통계적 근거는 아직 없습니다. 경보는 서울시 전체 단위입니다.</li>'
-        '<li>10~11월 예측은 검증되지 않았습니다. 자세한 내용은 ‘신뢰도와 한계’ 탭을 참고하시기 바랍니다.</li></ul>',
+        f'<span class="muted">{int(row.total):,}마리 {"≥" if row.high else "<"} {row.thr:,.0f}마리</span></div></div>',
         unsafe_allow_html=True)
     if alert:
+        st.write("")
         with st.expander("자치구 요청 문구 (복사용)"):
             st.code(f"{d_md(t2)}(월)~{d_md(t2 + 6 * DAY)}(일) 모기 고밀도 예상(위험 지수 {sc}, 기준 {cs}"
                     f"{', 확신 낮음' if border else ''})에 따라 해당 기간 방역 횟수 추가를 요청합니다.", language=None)
@@ -467,7 +459,7 @@ def season_tab(s, row, day, review, cfg):
     lo_d, hi_d = s.date.min() - 4 * DAY, end + 5 * DAY
     ticks = [d.strftime("%Y-%m-%d") for d in s.date[(s.date >= lo_d) & (s.date <= hi_d)].iloc[::2]]
     bands = hist[hist.alert & (hist.tgt <= hi_d)][["tgt"]].assign(a=lambda d: d.tgt - 3 * DAY, b=lambda d: d.tgt + 3 * DAY)
-    st.markdown(f'<p class="sec">{t.year}년 <em>추이와 이력</em><small>결정일 {d_full(day)} 기준</small></p>',
+    st.markdown(f'<p class="sec plain">{t.year}년 <em>추이와 이력</em><small>결정일 {d_full(day)} 기준</small></p>',
                 unsafe_allow_html=True)
     with st.container(border=True, key="card_chart"):
         st.markdown('<p class="card-title">주간 채집 추이</p>'
@@ -478,7 +470,7 @@ def season_tab(s, row, day, review, cfg):
                   axis=alt.Axis(values=ticks, labelExpr="(month(datum.value) + 1) + '. ' + date(datum.value) + '.'"))
         y = alt.Y("total:Q", title="채집 수 (마리)", axis=alt.Axis(titleAngle=0, titleAlign="left", titleY=-14, titleX=0))
         tip = [alt.Tooltip("날짜:N", title="채집일"), alt.Tooltip("total:Q", title="채집 수", format=",")]
-        band = alt.Chart(bands.assign(a=bands.a.astype(str), b=bands.b.astype(str))).mark_rect(color="#f6d0c8").encode(
+        band = alt.Chart(bands.assign(a=bands.a.astype(str), b=bands.b.astype(str))).mark_rect(color="#ffd9cf").encode(
             x="a:T", x2="b:T")
         area = alt.Chart(known).mark_area(color=C["primary"], opacity=0.10).encode(x=x, y=y)
         line = alt.Chart(known).mark_line(color=C["primary60"], strokeWidth=3).encode(x=x, y=y)
@@ -496,7 +488,7 @@ def season_tab(s, row, day, review, cfg):
         dec_txt = dec.mark_text(align="right", dx=-6, y=10, color=C["g70"], fontSize=15, fontWeight="bold").encode(
             x="x:T", text="txt:N")
         chart = alt.layer(band, area, line, point, thr_rule, thr_txt, dec_rule, dec_txt).properties(height=360).configure(
-            font="Pretendard GOV Variable").configure_view(strokeWidth=0).configure_axis(
+            font="Pretendard Variable").configure_view(strokeWidth=0).configure_axis(
             gridColor=C["g10"], domainColor=C["g50"], tickColor=C["g50"], labelColor=C["g70"], titleColor=C["g70"],
             labelFontSize=15, titleFontSize=15).configure_legend(labelColor=C["g70"])
         st.altair_chart(chart, width="stretch")
@@ -546,12 +538,8 @@ def season_tab(s, row, day, review, cfg):
 
 
 def limits_tab(cfg):
-    st.markdown('<p class="sec">신뢰도와 <em>한계</em><small>2023~2025년 검증 · 2026년 최종 평가</small></p>',
+    st.markdown('<p class="sec plain">신뢰도와 <em>한계</em><small>2023~2025년 검증 · 2026년 최종 평가</small></p>',
                 unsafe_allow_html=True)
-    st.markdown(
-        f'<div class="callout"><span class="ic">{icon("info", 24)}</span><p><b>한눈에 보기.</b> 두 기간 모두 종합 점수 차이의 '
-        '95% 신뢰구간에 0이 포함되어, 모델이 단순 비교 기준보다 낫다고 단정할 수 없습니다. 모델은 경보를 더 자주 내어 고밀도 '
-        '주를 더 많이 잡는 대신, 불필요한 경보가 늘어납니다.</p></div>', unsafe_allow_html=True)
     with st.container(border=True, key="card_perf"):
         st.markdown(
             '<p class="card-title">성과 요약: 모델과 단순 비교 기준</p>'
@@ -581,11 +569,10 @@ def limits_tab(cfg):
         ("비용 구조에 따라 이득이 달라짐", "놓침 1주의 피해가 불필요 경보 1주의 비용보다 크다고 볼 때 이득이 있습니다. "
          "두 비용이 비슷하다면 단순 비교 기준과 성과가 거의 같습니다."),
         ("위험 지수는 확률이 아님", "29점은 ‘29% 확률’이라는 뜻이 아닙니다. 결정 화면의 ‘과거 같은 점수대 실적’을 함께 보시기 바랍니다."),
-        ("10~11월은 미검증", "2026년 최종 평가 자료가 9월에 끝나 10~11월 예측은 검증되지 않았습니다."),
         ("집계 시점 가정", "채집 결과가 1주 뒤 집계된다고 가정합니다. 늦어지면 결정에 쓰는 정보도 늦어집니다."),
         ("서울시 전체 단위", "자치구별 채집 수가 공개되지 않아 경보는 서울시 전체 단위입니다."),
     ]
-    st.markdown('<p class="sec" style="font-size:24px !important">알려진 <em>한계</em></p><div class="lim-grid">'
+    st.markdown('<p class="sec plain" style="font-size:26px !important">알려진 <em>한계</em></p><div class="lim-grid">'
                 + "".join(f'<div class="lim-item"><span class="ic">{icon("warn", 22)}</span><p><b>{a}</b>{b}</p></div>'
                           for a, b in items) + '</div>', unsafe_allow_html=True)
     st.write("")
@@ -599,11 +586,13 @@ def limits_tab(cfg):
 
 def footer():
     st.markdown(
-        '<div class="footer"><p class="fname">모기 방역 경보 · 주간 방역 결정 지원</p>'
+        '<div class="footer"><div class="bar"><a href="https://data.seoul.go.kr" target="_blank">서울 열린데이터광장</a>'
+        f'<a href="{REPO}" target="_blank">GitHub</a></div><div class="base">'
+        '<p class="fname">모기 방역 경보 · 주간 방역 결정 지원</p>'
         '<p>데이터 출처: 서울 열린데이터광장 — 서울시 감염병매개 모기 개체수 및 종별 분류 결과(OA-22301), 서울시 강우량 '
         '정보(OA-1168), 스마트서울 도시데이터 센서(S-DoT) 환경정보(OA-15969)</p>'
-        f'<p>대학 수업 프로젝트(KENTECH EL 2006)의 연구용 시제품이며 서울특별시의 공식 시스템이 아닙니다. · '
-        f'<a href="{REPO}" target="_blank">GitHub</a></p></div>', unsafe_allow_html=True)
+        '<p><span class="em">연구용 시제품</span> · 대학 수업 프로젝트(KENTECH EL 2006)이며 서울특별시의 공식 시스템이 아닙니다.</p>'
+        '</div></div>', unsafe_allow_html=True)
 
 
 def main():

@@ -1,10 +1,10 @@
-# KRDS light-mode tokens: primary-50, gray-0, gray-5, gray-90
+# Colours after the Seoul city portal: orange accent, white and light-grey surfaces, near-black text
 [theme]
 base = "light"
-primaryColor = "#256ef4"
+primaryColor = "#ff6b20"
 backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f4f5f6"
-textColor = "#1e2124"
+secondaryBackgroundColor = "#fafafa"
+textColor = "#222222"
 font = "sans serif"
 
 [browser]
