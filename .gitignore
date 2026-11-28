@@ -1,0 +1,30 @@
+# This repository holds the web app only. Everything is ignored except the files the app needs to run;
+# the full research code, data and paper are in the course submission archive.
+/*
+!/.gitignore
+!/README.md
+!/requirements.txt
+!/.streamlit/
+
+!/final/
+/final/*
+!/final/app/
+!/final/model/
+
+!/scripts/
+/scripts/*
+!/scripts/features.py
+!/scripts/final_model.py
+!/scripts/model_val.py
+!/scripts/model_val_ens.py
+!/scripts/eda.py
+
+!/data/
+/data/*
+!/data/processed/
+/data/processed/*
+!/data/processed/mosquito_weekly.csv
+!/data/processed/rain_daily.csv
+!/data/processed/temp_daily.csv
+
+__pycache__/

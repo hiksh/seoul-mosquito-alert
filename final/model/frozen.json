@@ -1,0 +1,62 @@
+{
+  "logit_C": 0.1,
+  "ridge_alpha": 0.3,
+  "gbm_depth": 1,
+  "hgb_depth": 1,
+  "ens_cut": 0.25,
+  "hgb_cut": 0.15,
+  "ens_cost_cuts": {
+    "0.5": 0.45,
+    "1": 0.4,
+    "1.5": 0.25,
+    "2": 0.25,
+    "3": 0.25,
+    "4": 0.25,
+    "5": 0.25
+  },
+  "train": "exact-date seasons 2011-2025",
+  "tuned_on": "inner seasons 2023-2025",
+  "n_train": 221,
+  "train_seasons": [
+    2011,
+    2016,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "inner_reliability": [
+    {
+      "lo": 0,
+      "hi": 0.1,
+      "n": 24,
+      "share_high": 0.0
+    },
+    {
+      "lo": 0.1,
+      "hi": 0.25,
+      "n": 19,
+      "share_high": 0.15789473684210525
+    },
+    {
+      "lo": 0.25,
+      "hi": 0.5,
+      "n": 14,
+      "share_high": 0.6428571428571429
+    },
+    {
+      "lo": 0.5,
+      "hi": 0.75,
+      "n": 32,
+      "share_high": 0.875
+    },
+    {
+      "lo": 0.75,
+      "hi": 1.0,
+      "n": 0,
+      "share_high": null
+    }
+  ]
+}
