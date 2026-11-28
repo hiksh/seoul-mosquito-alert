@@ -32,6 +32,8 @@ MODEL = ROOT / "final" / "model"
 DAY = pd.Timedelta(days=1)
 WEEKDAY = "월화수목금토일"
 REPO = "https://github.com/hiksh/seoul-mosquito-alert"
+# first screen without URL parameters: a representative alert week of the latest season
+DEFAULT_DAY = {2026: "2026-06-29"}
 
 # Colours sampled from the Seoul city portal (www.seoul.go.kr): accent red-orange, the orange tab gradient,
 # the mint search band, cream and lavender section bands, teal keyword links, the dark related-sites bar.
@@ -337,7 +339,7 @@ def query_bar(rows, cfg):
                                   and int(q["season"]) in seasons else 0)
             s = rows[rows.year == season]
             days = list(s.decision_day.dt.date)
-            want = pd.to_datetime(q.get("day"), errors="coerce")
+            want = pd.to_datetime(q.get("day") or DEFAULT_DAY.get(int(season)), errors="coerce")
             di = days.index(want.date()) if pd.notna(want) and want.date() in days else len(days) - 1
             day = c2.selectbox("결정일 (월요일)", days, index=di, format_func=d_full)
             base = f"기본 — {score(cfg['ens_cut'])}점 이상이면 경보 (권장)"
