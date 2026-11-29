@@ -480,7 +480,7 @@ def fig_season(m):
     ticks = [0, 10, 50, 200, 500, 1500]
     cb.set_ticks(np.log1p(ticks))
     cb.set_ticklabels([str(t) for t in ticks])
-    cb.set_label("Mosquitoes (log scale)", fontsize=7.5)
+    cb.set_label("Mosquitoes", fontsize=7.5)
     cb.outline.set_visible(False)
     cb.ax.tick_params(length=2)
     from matplotlib.patches import Patch
