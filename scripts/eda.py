@@ -243,6 +243,9 @@ def dependence(m):
     r = {c: z[[c, "res"]].assign(**{c: np.log1p(z[c])}).corr(method="spearman").iloc[0, 1] for c in sp}
     say(f"species log count at t vs residual of target (2011-2025, n={len(z)}): "
         + ", ".join(f"{c} {v:+.2f}" for c, v in r.items()))
+    say("  rows with a nonzero count at t: " + ", ".join(
+        f"{c} {int((z[c] > 0).sum())} (seasons {sorted(z.loc[z[c] > 0, 'year'].unique().tolist())})"
+        if (z[c] > 0).sum() < 60 else f"{c} {int((z[c] > 0).sum())}" for c in sp))
     return acf, L
 
 
