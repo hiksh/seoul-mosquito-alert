@@ -7,7 +7,7 @@ the frozen ensemble's risk index for collection t+2 being a high week, and the a
 week. It uses the model frozen by scripts/freeze_model.py and evaluated in the paper; it never refits, and
 every feature of a row depends only on data up to collection t. The index shown is the ensemble probability
 x 100, floored, so that an index at or above the cut-off is exactly an alert; it is not a calibrated
-probability, so the app shows the validation track record of the same index range next to it. Colours,
+probability, so it is read only against the cut-off. Colours,
 gradients and box shapes follow the look of the Seoul city portal, without any government identity (no
 emblem, logo, slogan or official-site banner).
 """
@@ -422,14 +422,6 @@ def picker(rows, cfg):
     return s, day, cut
 
 
-def track_record(p, cfg):
-    rel = next(b for b in cfg["inner_reliability"] if b["lo"] <= p <= b["hi"])
-    k = int(round((rel["share_high"] or 0) * rel["n"]))
-    rng = f"{rel['lo'] * 100:.0f}~{rel['hi'] * 100:.0f}점"
-    return (f"과거 같은 점수대({rng}) {rel['n']}주 중 {k}주({k / rel['n']:.0%}) 대량 발생",
-            "2023~2025년 검증 자료 기준")
-
-
 def decision_section(s, row, day, cut, cfg, latest):
     """This week's verdict and, right below it, what actually happened (when it is published)."""
     p = float(row.p_ens)
@@ -437,7 +429,6 @@ def decision_section(s, row, day, cut, cfg, latest):
     alert = p >= cut
     t, t2 = row.date, row.date + pd.Timedelta(days=14)
     border = abs(p - cut) < 0.10
-    stat, sub = track_record(p, cfg)
     status = (f'{icon("bell", 18, "#fff")}경보 권고' if alert else f'{icon("check", 18, "#fff")}경보 불필요')
     headline = (f'{d_short(t2)}~{d_short(t2 + 6 * DAY)}<br>추가 방역 경보 발령 권고' if alert else
                 f'{d_short(t2)}~{d_short(t2 + 6 * DAY)}<br>정기 방역 유지 권고')
@@ -472,7 +463,6 @@ def decision_section(s, row, day, cut, cfg, latest):
         f'<div class="d-lines"><p><b>예측 대상</b><span>{d_short(t2)} 유문등 채집 수(서울시 전체 합계). '
         f'그 주 모기 밀도의 지표입니다.</span></p><p><b>조치</b><span>{action}</span></p></div>{strips}</div>'
         f'<div class="gauge-box"><p class="gauge-cap">위험 지수 (0~100)</p>{gauge(p, cut, alert)}'
-        f'<p class="p-stat">{stat}</p><p class="p-sub">{sub}</p>'
         f'<p class="p-sub">노란 구간: 확신 낮음({max(cs - 10, 0)}~{min(cs + 10, 100)}점)</p></div></div>'
         f'{result}</div>', unsafe_allow_html=True)
 
@@ -628,7 +618,7 @@ def limits_tab(cfg):
          "(2023~2026년 7회 중 0회). 구간이 끝난 뒤에도 1~2주 경보가 이어질 수 있습니다."),
         ("비용 구조에 따라 이득이 달라짐", "놓침 1주의 피해가 불필요 경보 1주의 비용보다 크다고 볼 때 이득이 있습니다. "
          "두 비용이 비슷하다면 단순 비교 기준과 성과가 거의 같습니다."),
-        ("위험 지수는 확률이 아님", "29점은 ‘29% 확률’이라는 뜻이 아닙니다. 결정 화면의 ‘과거 같은 점수대 실적’을 함께 보시기 바랍니다."),
+        ("위험 지수는 확률이 아님", "29점은 ‘29% 확률’이라는 뜻이 아닙니다. 점수는 경보 기준(25점)과 비교하는 용도로만 보시기 바랍니다."),
         ("집계 시점 가정", "채집 결과가 1주 뒤 집계된다고 가정합니다. 늦어지면 결정에 쓰는 정보도 늦어집니다."),
         ("서울시 전체 단위", "자치구별 채집 수가 공개되지 않아 경보는 서울시 전체 단위입니다."),
     ]
