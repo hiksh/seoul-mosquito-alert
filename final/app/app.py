@@ -109,33 +109,48 @@ def change_words(x):
 
 
 def gauge(p, cut, alert):
-    """Half-circle gauge of the risk index (0-100) with the cut-off tick and the low-confidence band."""
-    cx, cy, r = 130, 128, 104
+    """Speedometer of the risk index (0-100): colour zones, the cut-off mark and a needle at the index."""
+    cx, cy, r, sw = 140, 136, 104, 20
 
-    def pt(v):
+    def pol(v, rad):
         a = math.pi * (1 - v)
-        return cx + r * math.cos(a), cy - r * math.sin(a)
+        return cx + rad * math.cos(a), cy - rad * math.sin(a)
 
     def arc(v0, v1):
-        (x0, y0), (x1, y1) = pt(v0), pt(v1)
-        return f"M{x0:.1f},{y0:.1f} A{r},{r} 0 0 1 {x1:.1f},{y1:.1f}"
+        (x0, y0), (x1, y1) = pol(v0, r), pol(v1, r)
+        return f"M{x0:.1f},{y0:.1f} A{r},{r} 0 {1 if v1 - v0 > 0.5 else 0} 1 {x1:.1f},{y1:.1f}"
 
+    v = max(min(p, 1), 0)
     lo, hi = max(cut - 0.10, 0), min(cut + 0.10, 1)
-    col = C["danger50"] if alert else C["ok60"]
-    (tx0, ty0), (tx1, ty1) = pt(cut), (cx + (r + 16) * math.cos(math.pi * (1 - cut)), cy - (r + 16) * math.sin(math.pi * (1 - cut)))
-    (lx, ly) = (cx + (r + 30) * math.cos(math.pi * (1 - cut)), cy - (r + 30) * math.sin(math.pi * (1 - cut)))
-    val = f'<path d="{arc(0, max(min(p, 1), 0.004))}" stroke="{col}" stroke-width="20" fill="none" stroke-linecap="round"/>'
-    return (f'<svg viewBox="0 0 260 150" width="100%" style="max-width:320px" role="img" '
-            f'aria-label="위험 지수 {score(p)}, 경보 기준 {score(cut)}">'
-            f'<path d="{arc(0, 1)}" stroke="{C["g10"]}" stroke-width="20" fill="none" stroke-linecap="round"/>'
-            f'<path d="{arc(lo, hi)}" stroke="{C["warn10"]}" stroke-width="20" fill="none"/>'
-            f'{val}'
-            f'<line x1="{tx0:.1f}" y1="{ty0 + 0:.1f}" x2="{tx1:.1f}" y2="{ty1:.1f}" stroke="{C["g90"]}" stroke-width="3"/>'
-            f'<text x="{lx:.1f}" y="{ly:.1f}" font-size="13" font-weight="700" fill="{C["g90"]}" text-anchor="middle">기준 {score(cut)}</text>'
-            f'<text x="{cx}" y="{cy - 14}" font-size="50" font-weight="800" fill="{C["g90"]}" text-anchor="middle">{score(p)}</text>'
-            f'<text x="{cx}" y="{cy + 12}" font-size="14" font-weight="600" fill="{C["g70"]}" text-anchor="middle">/ 100 위험 지수</text>'
-            f'<text x="{cx - r}" y="{cy + 22}" font-size="12" fill="{C["g70"]}" text-anchor="middle">0</text>'
-            f'<text x="{cx + r}" y="{cy + 22}" font-size="12" fill="{C["g70"]}" text-anchor="middle">100</text></svg>')
+    zones = [(0, lo, "#bfe3e3"), (lo, hi, C["warn10"]), (hi, max(hi, 0.6), "#ffc6b8"), (max(hi, 0.6), 1, "#ff9a80")]
+    out = [f'<svg viewBox="0 0 280 214" width="100%" style="max-width:340px" role="img" '
+           f'aria-label="위험 지수 {score(p)}, 경보 기준 {score(cut)}">']
+    out += [f'<path d="{arc(a, b)}" stroke="{col}" stroke-width="{sw}" fill="none"/>' for a, b, col in zones if b > a]
+    for k in range(0, 101, 5):  # ticks inside the arc: long every 25, short every 5
+        x0, y0 = pol(k / 100, r - sw / 2 - 2)
+        x1, y1 = pol(k / 100, r - sw / 2 - (11 if k % 25 == 0 else 5))
+        out.append(f'<line x1="{x0:.1f}" y1="{y0:.1f}" x2="{x1:.1f}" y2="{y1:.1f}" stroke="{C["g50"]}" '
+                   f'stroke-width="{1.6 if k % 25 == 0 else 1}"/>')
+    for k in (0, 50, 100):
+        x, y = pol(k / 100, r - sw / 2 - 24)
+        out.append(f'<text x="{x:.1f}" y="{y + 4:.1f}" font-size="12" fill="{C["g70"]}" text-anchor="middle">{k}</text>')
+    (ax, ay), (bx, by) = pol(cut, r - sw / 2 - 1), pol(cut, r + sw / 2 + 3)
+    lx, ly = pol(cut, r + sw / 2 + 16)
+    out.append(f'<line x1="{ax:.1f}" y1="{ay:.1f}" x2="{bx:.1f}" y2="{by:.1f}" stroke="{C["g90"]}" stroke-width="3"/>')
+    out.append(f'<text x="{lx:.1f}" y="{ly:.1f}" font-size="13" font-weight="700" fill="{C["g90"]}" '
+               f'text-anchor="middle">기준 {score(cut)}</text>')
+    a = math.pi * (1 - v)  # needle: a thin triangle from the hub to the index
+    tx, ty = pol(v, r - 4)
+    nx, ny = -math.sin(a) * 5, -math.cos(a) * 5
+    out.append(f'<polygon points="{cx + nx:.1f},{cy + ny:.1f} {tx:.1f},{ty:.1f} {cx - nx:.1f},{cy - ny:.1f}" '
+               f'fill="{C["g90"]}"/>')
+    out.append(f'<circle cx="{cx}" cy="{cy}" r="10" fill="{C["g90"]}"/><circle cx="{cx}" cy="{cy}" r="4" fill="#fff"/>')
+    col = C["danger60"] if alert else C["ok60"]
+    out.append(f'<text x="{cx}" y="{cy + 50}" font-size="42" font-weight="800" fill="{col}" '
+               f'text-anchor="middle">{score(p)}</text>')
+    out.append(f'<text x="{cx}" y="{cy + 72}" font-size="13" font-weight="600" fill="{C["g70"]}" '
+               f'text-anchor="middle">/ 100 위험 지수</text></svg>')
+    return "".join(out)
 
 
 CSS = f"""
@@ -186,7 +201,7 @@ html, body, .stApp, .stApp * {{
   background: {C['orange_soft']}; color: {C['orange']}; }}
 .howto .h {{ font-size: 18px !important; font-weight: 700; margin: 0 0 4px !important; }}
 .howto .b {{ font-size: 15px !important; color: {C['g70']}; margin: 0 !important; line-height: 1.6 !important; }}
-.howto-foot {{ display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }}
+.howto-foot {{ display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 14px; }}
 .howto-foot p {{ background: rgba(255,255,255,.65); border-radius: 10px; padding: 12px 16px; margin: 0 !important;
   font-size: 15px !important; color: {C['g90']}; }}
 /* actual outcome, right under the verdict */
@@ -336,7 +351,7 @@ def gnb():
     st.markdown(CSS, unsafe_allow_html=True)
     st.markdown(
         f'<div class="gnb"><a class="brand" href="?" target="_self"><img class="logo" src="{LOGO}" alt="">'
-        '<span><p class="name">모기 방역 경보</p><p class="sub">주간 방역 결정 지원 · 연구용 시제품 (공식 시스템 아님)</p></span></a>'
+        '<span><p class="name">모기 방역 경보 예측</p><p class="sub">주간 방역 결정 지원 · 연구용 시제품 (공식 시스템 아님)</p></span></a>'
         '<div class="gnb-right">'
         f'<a class="pill" href="{DATA_URL}" target="_blank">서울 열린데이터광장 {icon("ext", 16)}</a>'
         f'<a class="pill blue" href="{REPO}" target="_blank">GitHub {icon("ext", 16)}</a></div></div>',
@@ -361,13 +376,12 @@ def intro(rows, cfg):
             '시기에는 어땠는지를 컴퓨터가 과거 자료에서 배운 규칙으로 따져 위험 지수(0~100점)를 냅니다.</p></div>'
             f'<div class="step"><span class="num">3</span><span class="ic">{icon("bell", 28)}</span>'
             f'<p class="h">{score(cfg["ens_cut"])}점을 넘으면 알려 드립니다</p><p class="b">위험 지수가 '
-            f'{score(cfg["ens_cut"])}점 이상이면 다음 주가 모기 많은 주일 가능성이 높다고 보고, 서울시 전체에 추가 '
+            f'{score(cfg["ens_cut"])}점 이상이면 다음 주가 모기 대량 발생 주일 가능성이 높다고 보고, 서울시 전체에 추가 '
             '방역을 권고합니다.</p></div></div>'
             '<div class="howto-foot">'
-            f'<p><b>모기 많은 주란?</b> 그 주 채집 수가 방역 기준값(최근 3년 주간 채집 수의 상위 25% 경계, '
+            f'<p><b>모기 대량 발생 주란?</b> 그 주 채집 수가 방역 기준값(최근 3년 주간 채집 수의 상위 25% 경계, '
             f'{rows.year.max()}년 {thr26:,.0f}마리) 이상인 주입니다.</p>'
-            '<p><b>얼마나 맞았나요?</b> 2023~2025년에 모기 많은 주 40번 중 36번을 미리 알렸습니다(저번주 결과를 '
-            '그대로 따르는 방법은 30번). 대신 불필요한 경보가 5번에서 9번으로 늘었습니다.</p></div>',
+            '</div>',
             unsafe_allow_html=True)
 
 
@@ -412,8 +426,8 @@ def track_record(p, cfg):
     rel = next(b for b in cfg["inner_reliability"] if b["lo"] <= p <= b["hi"])
     k = int(round((rel["share_high"] or 0) * rel["n"]))
     rng = f"{rel['lo'] * 100:.0f}~{rel['hi'] * 100:.0f}점"
-    return (f"과거 같은 점수대({rng}) {rel['n']}주 중 {k}주({k / rel['n']:.0%}) 고밀도",
-            "2023~2025년 검증 자료 기준 · 위험 지수는 확률이 아닙니다")
+    return (f"과거 같은 점수대({rng}) {rel['n']}주 중 {k}주({k / rel['n']:.0%}) 대량 발생",
+            "2023~2025년 검증 자료 기준")
 
 
 def decision_section(s, row, day, cut, cfg, latest):
@@ -443,7 +457,7 @@ def decision_section(s, row, day, cut, cfg, latest):
         om, op = OUTCOME[outcome(alert, hi_)], OUTCOME[outcome(bool(row.high), hi_)]
         result = (f'<div class="result"><p class="r-h">{icon("check", 20)}<span>실제 결과</span></p>'
                   f'<p class="r-b">{d_short(t2)} 실제 채집 수는 <b>{n2:,}마리</b>로 '
-                  f'{"방역 기준값 이상, 모기 많은 주였습니다" if hi_ else "방역 기준값 미만이었습니다"} '
+                  f'{"방역 기준값 이상, 모기 대량 발생 주였습니다" if hi_ else "방역 기준값 미만이었습니다"} '
                   f'(기준 {row.thr:,.0f}마리).</p><div class="row">'
                   f'<span class="tag {om[1]}">모델({"경보 권고" if alert else "경보 없음"}): {om[0]}</span>'
                   f'<span class="tag {op[1]}">단순 비교 기준({persist}): {op[0]}</span></div></div>')
@@ -457,7 +471,7 @@ def decision_section(s, row, day, cut, cfg, latest):
         f'<span class="status">{status}</span><p class="d-date">대상 기간</p><p class="d-head">{headline}</p>'
         f'<div class="d-lines"><p><b>예측 대상</b><span>{d_short(t2)} 유문등 채집 수(서울시 전체 합계). '
         f'그 주 모기 밀도의 지표입니다.</span></p><p><b>조치</b><span>{action}</span></p></div>{strips}</div>'
-        f'<div class="gauge-box"><p class="gauge-cap">위험 지수 (0~100, 확률 아님)</p>{gauge(p, cut, alert)}'
+        f'<div class="gauge-box"><p class="gauge-cap">위험 지수 (0~100)</p>{gauge(p, cut, alert)}'
         f'<p class="p-stat">{stat}</p><p class="p-sub">{sub}</p>'
         f'<p class="p-sub">노란 구간: 확신 낮음({max(cs - 10, 0)}~{min(cs + 10, 100)}점)</p></div></div>'
         f'{result}</div>', unsafe_allow_html=True)
@@ -491,7 +505,7 @@ def evidence_tab(row, day, cut):
     if alert:
         st.write("")
         with st.expander("자치구 요청 문구 (복사용)"):
-            st.code(f"{d_md(t2)}(월)~{d_md(t2 + 6 * DAY)}(일) 모기 고밀도 예상(위험 지수 {sc}, 기준 {cs}"
+            st.code(f"{d_md(t2)}(월)~{d_md(t2 + 6 * DAY)}(일) 모기 대량 발생 예상(위험 지수 {sc}, 기준 {cs}"
                     f"{', 확신 낮음' if border else ''})에 따라 해당 기간 방역 횟수 추가를 요청합니다.", language=None)
 
 
@@ -556,7 +570,7 @@ def season_tab(s, row, day, cfg):
             hi_ = bool(h.tgt_total >= h.thr)
             o = outcome(bool(h.alert), hi_)
             cnt[o] += 1
-            res = (f'<span class="tag high">고밀도 {int(h.tgt_total):,}마리</span>' if hi_ else
+            res = (f'<span class="tag high">대량 발생 {int(h.tgt_total):,}마리</span>' if hi_ else
                    f'<span class="muted">{int(h.tgt_total):,}마리</span>')
             lab, cls = OUTCOME[o]
             extra_cells = f'<td>{res}</td><td>' + (f'<span class="tag {cls}">{lab}</span>' if o != "ok" else
@@ -589,20 +603,20 @@ def limits_tab(cfg):
     with st.container(border=True, key="card_perf"):
         st.markdown(
             '<p class="card-title">성과 요약: 모델과 단순 비교 기준</p>'
-            '<p class="card-desc">종합 점수(F1)는 고밀도 주 포착과 경보 적중을 함께 본 점수로, 1이 최고입니다. 괄호 안은 '
+            '<p class="card-desc">종합 점수(F1)는 대량 발생 주 포착과 경보 적중을 함께 본 점수로, 1이 최고입니다. 괄호 안은 '
             '95% 신뢰구간이며, 구간이 넓을수록 불확실합니다.</p>'
             '<table class="t perf"><thead><tr><th>기간</th><th>항목</th><th class="num">모델</th><th class="num">단순 비교 기준</th>'
             '<th class="num">차이 (모델 − 단순 비교)</th></tr></thead><tbody>'
             '<tr><td rowspan="4"><b>2023~2025년 검증</b><br><span class="muted">89주</span></td>'
-            '<td>고밀도 주 포착<br><span class="muted">실제 고밀도 주 중 경보한 주</span></td>'
+            '<td>대량 발생 주 포착<br><span class="muted">실제 대량 발생 주 중 경보한 주</span></td>'
             '<td class="num">90% (36/40주)</td><td class="num">75% (30/40주)</td><td class="num">+15%p (+6주)</td></tr>'
-            '<tr><td>경보 적중<br><span class="muted">경보한 주 중 실제 고밀도 주</span></td>'
+            '<tr><td>경보 적중<br><span class="muted">경보한 주 중 실제 대량 발생 주</span></td>'
             '<td class="num">80% (36/45주)</td><td class="num">86% (30/35주)</td><td class="num">−6%p</td></tr>'
             '<tr><td>연평균 경보 횟수</td><td class="num">15회</td><td class="num">12회</td><td class="num">+3회</td></tr>'
             '<tr><td><b>종합 점수 (F1)</b></td><td class="num"><b>0.85</b> (0.72~0.92)</td>'
             '<td class="num"><b>0.80</b> (0.64~0.88)</td><td class="num"><b>+0.05</b> (−0.02~+0.14)</td></tr>'
             '<tr><td rowspan="4"><b>2026년 최종 평가</b><br><span class="muted">25주 · 모델 확정 후 1회 평가</span></td>'
-            '<td>고밀도 주 포착</td><td class="num">88% (7/8주)</td><td class="num">50% (4/8주)</td>'
+            '<td>대량 발생 주 포착</td><td class="num">88% (7/8주)</td><td class="num">50% (4/8주)</td>'
             '<td class="num">+38%p (+3주)</td></tr>'
             '<tr><td>경보 적중</td><td class="num">58% (7/12주)</td><td class="num">67% (4/6주)</td><td class="num">−8%p</td></tr>'
             '<tr><td>경보 횟수</td><td class="num">12회</td><td class="num">6회</td><td class="num">+6회</td></tr>'
@@ -610,7 +624,7 @@ def limits_tab(cfg):
             '<td class="num"><b>0.57</b> (0.00~0.74)</td><td class="num"><b>+0.13</b> (−0.03~+0.42)</td></tr>'
             '</tbody></table>', unsafe_allow_html=True)
     items = [
-        ("구간이 끝나는 주는 예측하지 못함", "고밀도 구간이 시작되는 주는 먼저 잡았지만, 끝나는 주는 한 번도 미리 예측하지 못했습니다"
+        ("구간이 끝나는 주는 예측하지 못함", "대량 발생 구간이 시작되는 주는 먼저 잡았지만, 끝나는 주는 한 번도 미리 예측하지 못했습니다"
          "(2023~2026년 7회 중 0회). 구간이 끝난 뒤에도 1~2주 경보가 이어질 수 있습니다."),
         ("비용 구조에 따라 이득이 달라짐", "놓침 1주의 피해가 불필요 경보 1주의 비용보다 크다고 볼 때 이득이 있습니다. "
          "두 비용이 비슷하다면 단순 비교 기준과 성과가 거의 같습니다."),
@@ -634,7 +648,7 @@ def footer():
     st.markdown(
         f'<div class="footer"><div class="bar"><a href="{DATA_URL}" target="_blank">서울 열린데이터광장</a>'
         f'<a href="{REPO}" target="_blank">GitHub</a></div><div class="base">'
-        '<p class="fname">모기 방역 경보 · 주간 방역 결정 지원</p>'
+        '<p class="fname">모기 방역 경보 예측 · 주간 방역 결정 지원</p>'
         '<p>데이터 출처: 서울 열린데이터광장 — 서울시 감염병매개 모기 개체수 및 종별 분류 결과(OA-22301), 서울시 강우량 '
         '정보(OA-1168), 스마트서울 도시데이터 센서(S-DoT) 환경정보(OA-15969)</p>'
         '<p><span class="em">연구용 시제품</span> · 대학 수업 프로젝트(KENTECH EL 2006)이며 서울특별시의 공식 시스템이 아닙니다.</p>'
@@ -642,7 +656,7 @@ def footer():
 
 
 def main():
-    st.set_page_config(page_title="모기 방역 경보 · 주간 방역 결정 지원", page_icon="🦟", layout="wide",
+    st.set_page_config(page_title="모기 방역 경보 예측 · 주간 방역 결정 지원", page_icon="🦟", layout="wide",
                        initial_sidebar_state="collapsed")
     cfg, _ = load_model()
     rows = load_rows()
