@@ -118,11 +118,11 @@ def gauge(p, cut, alert):
 
     def arc(v0, v1):
         (x0, y0), (x1, y1) = pol(v0, r), pol(v1, r)
-        return f"M{x0:.1f},{y0:.1f} A{r},{r} 0 {1 if v1 - v0 > 0.5 else 0} 1 {x1:.1f},{y1:.1f}"
+        return f"M{x0:.1f},{y0:.1f} A{r},{r} 0 0 1 {x1:.1f},{y1:.1f}"  # every zone spans at most half a turn
 
     v = max(min(p, 1), 0)
     lo, hi = max(cut - 0.10, 0), min(cut + 0.10, 1)
-    zones = [(0, lo, "#bfe3e3"), (lo, hi, C["warn10"]), (hi, max(hi, 0.6), "#ffc6b8"), (max(hi, 0.6), 1, "#ff9a80")]
+    zones = [(0, lo, "#bfe3e3"), (lo, hi, C["warn10"]), (hi, 1, "#ffa58d")]  # below, near and above the cut-off
     out = [f'<svg viewBox="0 0 280 214" width="100%" style="max-width:340px" role="img" '
            f'aria-label="위험 지수 {score(p)}, 경보 기준 {score(cut)}">']
     out += [f'<path d="{arc(a, b)}" stroke="{col}" stroke-width="{sw}" fill="none"/>' for a, b, col in zones if b > a]
